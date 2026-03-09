@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin - Parking Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary-color: #2c3e50; --secondary-color: #34495e; --accent-color: #3498db; --bg-color: #f8f9fa; --text-color: #333; }
+        body { font-family: 'Sarabun', sans-serif; background-color: var(--bg-color); color: var(--text-color); font-size: 14px; padding-top: 80px; }
+
+        /* 🔒 Login Overlay */
+        #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at center, #34495e 0%, #2c3e50 100%); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .login-box { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); width: 100%; max-width: 400px; border-top: 6px solid var(--accent-color); }
+        .login-logo { width: 180px; height: auto; margin-bottom: 20px; }
+
+        /* 🏢 Navbar & Layout */
+        .navbar { background-color: #ffffff !important; box-shadow: 0 2px 10px rgba(0,0,0,0.05); padding: 10px 0; }
+        .navbar-brand img { height: 45px; width: auto; }
+        .main-wrapper { width: 97%; margin: 0 auto; }
+
+        /* 📦 Content Cards */
+        .content-card { background: white; border-radius: 15px; padding: 25px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 25px; border: 1px solid #eee; }
+        .page-title { font-size: 1.2rem; font-weight: 600; color: var(--secondary-color); margin-bottom: 20px; border-bottom: 1px solid #f0f2f5; padding-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .stat-card { background: white; border-radius: 12px; padding: 20px; border-left: 5px solid var(--primary-color); box-shadow: 0 2px 6px rgba(0,0,0,0.02); height: 100%; }
+
+        /* 📋 Navigation Tabs */
+        .nav-tabs .nav-link { color: #666; font-weight: 500; border: none; padding: 12px 25px; }
+        .nav-tabs .nav-link.active { color: var(--primary-color) !important; border-bottom: 3px solid var(--primary-color) !important; background: transparent; }
+
+        .super-admin-section { display: none !important; }
+        .badge-status { cursor: pointer; transition: 0.2s; padding: 6px 12px; }
+        
+        /* 📋 Table */
+        .table { width: 100% !important; margin-bottom: 0; }
+        .table thead th { background-color: #f8f9fa; border-bottom: 2px solid #dee2e6; white-space: nowrap; }
+        .table td { vertical-align: middle; }
+    </style>
+</head>
+<body id="mainBody">
+
+    <div id="loginOverlay">
+        <div class="login-box text-center">
+            <img src="https://img2.pic.in.th/54efe3a2-1f49-4c73-a5ca-b22ef056efa1.png" alt="Logo" class="login-logo">
+            <h5 class="text-secondary mb-1">เข้าสู่ระบบจัดการ</h5>
+            <small class="text-muted d-block mb-4">Parking Management System</small>
+            <form onsubmit="event.preventDefault(); doLogin();" autocomplete="off">
+                <input type="text" id="loginUser" class="form-control mb-3 text-center py-2" placeholder="Username" required>
+                <input type="password" id="loginPass" class="form-control mb-4 text-center py-2" placeholder="Password" required>
+                <button type="submit" id="btnLogin" class="btn btn-primary w-100 py-2 fw-bold shadow-sm">Login</button>
+                <a href="https://charoenkrung-condo.github.io/index/" class="btn btn-link text-muted text-decoration-none small d-block mt-2">กลับหน้าหลัก</a>
+            </form>
+            <p id="loginError" class="text-danger mt-3 small" style="display:none;"><i class="bi bi-exclamation-circle-fill"></i> รหัสผ่านไม่ถูกต้อง</p>
+        </div>
+    </div>
+
+    <div id="mainContent" style="display:none;">
+        <nav class="navbar fixed-top">
+            <div class="container-fluid main-wrapper">
+                <span class="navbar-brand d-flex align-items-center">
+                    <img src="https://img2.pic.in.th/54efe3a2-1f49-4c73-a5ca-b22ef056efa1.png" alt="Logo">
+                    <span class="ms-3 d-none d-sm-inline fw-bold text-dark">ADMIN PANEL</span>
+                </span>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="text-end me-2 d-none d-md-block">
+                        <span class="d-block small fw-bold text-dark" id="userRoleDisplay">User</span>
+                        <span class="text-success" style="font-size: 0.7rem;"><i class="bi bi-circle-fill me-1"></i>Online</span>
+                    </div>
+                    <button onclick="openChangePassModal()" class="btn btn-outline-secondary btn-sm rounded-circle"><i class="bi bi-key"></i></button>
+                    <button onclick="doLogout()" class="btn btn-danger btn-sm px-3 rounded-pill">ออกจากระบบ</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid main-wrapper">
+            <ul class="nav nav-tabs no-print mb-4" id="myTab" role="tablist">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#dashboard" onclick="loadDashboard()">แดชบอร์ด</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#members" onclick="loadMembers()">ทะเบียนสมาชิก</button></li>
+                <li class="nav-item" id="tab-queue-li"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#queue" onclick="loadQueue()">รออนุมัติ <span class="badge bg-danger ms-1" id="queueCount">0</span></button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#archiveTab" onclick="initArchiveTab()">ประวัติย้อนหลัง</button></li>
+                <li class="nav-item super-admin-section" id="tab-users"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#users" onclick="loadUsers()">จัดการผู้ใช้</button></li>
+            </ul>
+
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="dashboard">
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-4"><div class="stat-card" style="border-left-color: #2980b9;"><small class="text-muted text-uppercase">รถเข้าวันนี้</small><h2 id="stat-total-cars">-</h2></div></div>
+                        <div class="col-md-4"><div class="stat-card" style="border-left-color: #e74c3c;"><small class="text-muted">จอดอยู่ในพื้นที่</small><h2 id="stat-current-parked">-</h2></div></div>
+                        <div class="col-md-4"><div class="stat-card" style="border-left-color: #27ae60;"><small class="text-muted">รายได้เงินสดวันนี้</small><h2 class="text-success" id="stat-total-income">-</h2></div></div>
+                    </div>
+                    <div class="content-card">
+                        <div class="page-title">
+                            <span>รายการรถเข้า-ออก</span>
+                            <div class="d-flex gap-2">
+                                <input type="date" id="filterDate" class="form-control form-control-sm w-auto" onchange="loadDashboard()">
+                                <button onclick="resetFilter()" class="btn btn-light border btn-sm shadow-sm"><i class="bi bi-arrow-counterclockwise"></i></button>
+                                <div class="super-admin-section d-inline-flex gap-1 ms-2" id="backupTools">
+                                    <button onclick="doManualBackup()" class="btn btn-warning btn-sm shadow-sm" title="Backup"><i class="bi bi-cloud-arrow-up"></i></button>
+                                    <button onclick="doManualArchive()" class="btn btn-secondary btn-sm shadow-sm" title="Archive"><i class="bi bi-archive"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table id="recordTable" class="table table-hover w-100">
+                                <thead><tr><th>ทะเบียน</th><th>ห้อง</th><th>บริการ</th><th>เวลาเข้า</th><th>เวลาออก</th><th>ค่าจอด</th><th class="text-center action-col">จัดการ</th></tr></thead>
+                                <tbody id="recordBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="members">
+                    <div class="content-card">
+                        <div class="page-title">
+                            <span>ทะเบียนสมาชิกรายเดือน</span>
+                            <button onclick="openMemberModal('add')" class="btn btn-primary btn-sm px-4 rounded-pill shadow-sm action-col">เพิ่มใหม่</button>
+                        </div>
+                        <table id="memberTable" class="table table-bordered table-hover w-100">
+                            <thead><tr><th>ทะเบียน</th><th>ประเภท</th><th>เจ้าของ</th><th>ห้อง</th><th>โทรศัพท์</th><th>หมดอายุ</th><th>หมายเหตุ</th><th class="text-center action-col">จัดการ</th></tr></thead>
+                            <tbody id="memberBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="queue">
+                    <div class="content-card">
+                        <div class="page-title">รายการจองคิวรออนุมัติ</div>
+                        <table id="queueTable" class="table table-hover w-100">
+                            <thead><tr><th class="text-center">ลำดับ</th><th>ทะเบียน</th><th>ผู้จอง</th><th>เบอร์โทร</th><th>ห้อง</th><th class="text-center action-col">ดำเนินการ</th></tr></thead>
+                            <tbody id="queueBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="archiveTab">
+                    <div class="content-card">
+                        <div class="page-title">
+                            <span>ค้นหาประวัติการจอดรถ</span>
+                            <div class="d-flex gap-2">
+                                <input type="month" id="archiveMonth" class="form-control form-control-sm w-auto">
+                                <button onclick="loadArchive()" class="btn btn-primary btn-sm px-4 shadow-sm">ค้นหา</button>
+                            </div>
+                        </div>
+                        <table id="archiveTable" class="table table-hover w-100">
+                            <thead class="table-light"><tr><th>ทะเบียนรถ</th><th>ห้อง</th><th>ประเภท</th><th>เวลาเข้า</th><th>เวลาออก</th><th class="text-end pe-4">ค่าจอด</th></tr></thead>
+                            <tbody id="archiveBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade super-admin-section" id="users">
+                    <div class="content-card">
+                        <div class="page-title">จัดการผู้ใช้ระบบ <button onclick="openUserModal()" class="btn btn-primary btn-sm px-3 rounded-pill shadow-sm">เพิ่มผู้ใช้</button></div>
+                        <table class="table table-hover w-100">
+                            <thead><tr><th>Username</th><th>ชื่อ-สกุล</th><th>สิทธิ์</th><th class="text-center">สถานะ</th><th class="text-center">จัดการ</th></tr></thead>
+                            <tbody id="usersBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="memberModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header bg-light"><h5>ข้อมูลสมาชิก</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="hidden" id="editOriginalPlate"><input type="hidden" id="fromQueuePlate"><form id="memberForm"><div class="mb-3"><label class="form-label small">ทะเบียนรถ *</label><input type="text" id="mPlate" class="form-control" required oninput="this.value = this.value.toUpperCase().replace(/\s+/g, '')"></div><div class="row mb-3"><div class="col-6"><label class="form-label small">ประเภท</label><select id="mType" class="form-select"><option value="รถยนต์">รถยนต์</option><option value="รถจักรยานยนต์">รถจักรยานยนต์</option></select></div><div class="col-6"><label class="form-label small">ห้อง</label><input type="text" id="mRoom" class="form-control"></div></div><div class="mb-3"><label class="small">เจ้าของ</label><input type="text" id="mName" class="form-control"></div><div class="mb-3"><label class="small">เบอร์โทร</label><input type="text" id="mPhone" class="form-control"></div><div class="mb-3"><label class="small">วันหมดอายุ *</label><input type="date" id="mExp" class="form-control" required></div></form></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">ยกเลิก</button><button type="button" onclick="submitMember()" class="btn btn-primary px-4">บันทึกข้อมูล</button></div></div></div></div>
+    <div class="modal fade" id="editRecordModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content"><div class="modal-header bg-light"><h5 class="modal-title small fw-bold">แก้ไข</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="hidden" id="editRecId"><div class="mb-3"><label class="small">ทะเบียน</label><input type="text" id="editRecPlate" class="form-control"></div><div class="mb-3"><label class="small">บริการ</label><select id="editRecType" class="form-select"><option value="ฝากจอดรถ">ฝากจอดรถ</option><option value="รายเดือน">รายเดือน</option><option value="VIP">VIP</option></select></div></div><div class="modal-footer"><button onclick="submitEditRecord()" class="btn btn-primary w-100 btn-sm">บันทึก</button></div></div></div></div>
+    <div class="modal fade" id="userModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header bg-light"><h5>บัญชีผู้ใช้</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><form id="userForm"><div class="mb-3"><label class="small">Username</label><input type="text" id="uUser" class="form-control"></div><div class="mb-3"><label class="small">Password</label><input type="text" id="uPass" class="form-control" value="Abc@1234"></div><div class="mb-3"><label class="small">ชื่อ-สกุล</label><input type="text" id="uName" class="form-control"></div><div class="row"><div class="col-6"><label class="small">สิทธิ์</label><select id="uRole" class="form-select"><option value="system_admin">system_admin</option><option value="admin">admin</option><option value="accounting">accounting</option><option value="staff_ac">staff_ac</option></select></div><div class="col-6"><label class="small">สถานะ</label><select id="uStatus" class="form-select"><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div></div></form></div><div class="modal-footer"><button onclick="submitUser()" class="btn btn-primary w-100">บันทึก</button></div></div></div></div>
+    <div class="modal fade" id="changePassModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content"><div class="modal-header"><h6>เปลี่ยนรหัสผ่าน</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body py-2"><input type="password" id="cpOld" class="form-control mb-2" placeholder="รหัสเดิม"><input type="password" id="cpNew" class="form-control mb-2" placeholder="รหัสใหม่"><input type="password" id="cpConfirm" class="form-control" placeholder="ยืนยันรหัสใหม่"></div><div class="modal-footer border-0"><button onclick="submitChangePass()" class="btn btn-primary w-100 btn-sm">บันทึก</button></div></div></div></div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbwXmm75vM7CNvFyuPQKBE_0Bdc1uDzh13Anp2CnQcwxEdhGmKiBHA-YhXLP8a0GV42mUQ/exec"; 
+        let CURRENT_ROLE = null; let CURRENT_USER_NAME = ""; let CURRENT_LOGIN_ID = ""; let isEditMode = false; let refreshInterval;
+
+        $(document).ready(function() { 
+            $('#loginUser, #loginPass').val(''); 
+            let today = new Date();
+            $('#archiveMonth').val(today.getFullYear() + "-" + ("0" + (today.getMonth() + 1)).slice(-2));
+        });
+
+        function gasRequest(action, payload, onSuccess) {
+            fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action, payload }) })
+            .then(async (res) => {
+                const contentType = res.headers.get("content-type");
+                if (contentType && contentType.includes("text/html")) throw new Error("GAS Returned HTML");
+                return res.json();
+            })
+            .then(res => { if (res.status === "success") onSuccess(res.data); else Swal.fire('Error', res.message, 'error'); })
+            .catch(err => { console.error(err); Swal.fire('Network Error', 'การเชื่อมต่อขัดข้อง', 'error'); });
+        }
+
+        function doLogin() { 
+            let u = $('#loginUser').val(); let p = $('#loginPass').val(); 
+            let btn = $('#btnLogin'); btn.html('<span class="spinner-border spinner-border-sm"></span> Checking...').prop('disabled', true); 
+            gasRequest('checkLogin', { username: u, password: p }, function(res) {
+                btn.html('Login').prop('disabled', false); 
+                if(res.valid) { 
+                    CURRENT_ROLE = res.role.toLowerCase().trim(); 
+                    if (!['system_admin', 'admin', 'accounting', 'staff_ac'].includes(CURRENT_ROLE)) { 
+                        Swal.fire('Error', 'คุณไม่มีสิทธิเข้าถึงหน้าจัดการ', 'error'); return; 
+                    }
+                    CURRENT_USER_NAME = res.name; CURRENT_LOGIN_ID = u; 
+                    $('#userRoleDisplay').text(CURRENT_USER_NAME + ' (' + CURRENT_ROLE + ')'); 
+                    $('#loginOverlay').fadeOut(); $('#mainContent').fadeIn(); 
+                    setupUIByRole(); loadDashboard(); 
+                    if (CURRENT_ROLE !== 'accounting' && CURRENT_ROLE !== 'staff_ac') loadQueue(); 
+                    refreshInterval = setInterval(() => { if ($('#dashboard').hasClass('active')) loadDashboard(true); else if ($('#queue').hasClass('active')) loadQueue(); }, 60000); 
+                } else { $('#loginError').slideDown(); } 
+            });
+        }
+
+        function setupUIByRole() {
+            $('#mainBody').removeClass('staff-read-only');
+            $('.super-admin-section').hide();
+            $('#tab-queue-li').show();
+            $('.action-col').show();
+            $('[style*="display: none !important"]').removeAttr('style');
+            $('#staff-logic-css').remove();
+
+            if (CURRENT_ROLE === 'staff_ac') {
+                $('#tab-queue-li').hide(); 
+                $('<style id="staff-logic-css">.action-col { display: none !important; } .super-admin-section { display: none !important; }</style>').appendTo('head');
+            } else if (CURRENT_ROLE === 'accounting') {
+                $('#tab-queue-li, #tab-users').hide();
+                // ซ่อนคอลัมน์จัดการของ Dashboard และซ่อนปุ่ม "เพิ่มใหม่" ของหน้าสมาชิก
+                $('<style id="staff-logic-css">#dashboard .action-col, #queue .action-col, #members .page-title .action-col { display: none !important; }</style>').appendTo('head');
+            }
+
+            if (CURRENT_ROLE === 'system_admin') {
+                $('.super-admin-section').attr('style', 'display: block !important');
+            }
+        }
+        
+        function doLogout() { if (refreshInterval) clearInterval(refreshInterval); location.reload(); }
+
+        function loadDashboard(isSilent = false) { 
+            gasRequest('getDashboardData', { filterDateStr: $('#filterDate').val() }, function(data) {
+                data.sort((a, b) => { let aP = (a.exit === "" || a.exit === "-"); let bP = (b.exit === "" || b.exit === "-"); if (aP && !bP) return -1; if (!aP && bP) return 1; return b.id - a.id; }); 
+                let html = '', totalIncome = 0, currentParked = 0; 
+                data.forEach(r => { 
+                    let fee = parseFloat(r.fee) || 0; if (r.type !== 'รายเดือน' && r.type !== 'VIP') totalIncome += fee; if (r.exit === "" || r.exit === "-") currentParked++; 
+                    let typeBadge = (r.type === 'รายเดือน') ? '<span class="badge bg-info bg-opacity-10 text-info border">รายเดือน</span>' : (r.type === 'VIP' ? '<span class="badge bg-warning text-dark">VIP</span>' : `<span class="badge bg-secondary">${r.type}</span>`);
+                    
+                    let actionBtns = (['system_admin', 'admin'].includes(CURRENT_ROLE)) ? 
+                        `${(r.exit===""||r.exit==="-")?`<button onclick="confirmExit('${r.id}','${r.plate}')" class="btn btn-sm btn-danger px-2 py-0 shadow-sm"><i class="bi bi-box-arrow-right"></i></button>`:''}<button onclick="openEditRecordModal('${r.id}','${r.plate}','${r.type}')" class="btn btn-sm btn-light border ms-1 px-2 py-0 shadow-sm"><i class="bi bi-pencil"></i></button>` : '';
+                    
+                    html += `<tr><td class="fw-bold">${r.plate}</td><td>${r.room || '-'}</td><td>${typeBadge}</td><td>${r.entry}</td><td>${r.exit}</td><td class="text-end fw-bold">${fee.toLocaleString()}</td><td class="text-center no-print action-col">${actionBtns}</td></tr>`; 
+                }); 
+                $('#stat-total-cars').text(data.length.toLocaleString()); $('#stat-total-income').text(totalIncome.toLocaleString() + " ฿"); $('#stat-current-parked').text(currentParked.toLocaleString()); 
+                updateDataTable('#recordTable', '#recordBody', html);
+            });
+        }
+
+        function openEditRecordModal(id, plate, type) {
+            $('#editRecId').val(id);
+            $('#editRecPlate').val(plate);
+            $('#editRecType').val(type);
+            var myModal = new bootstrap.Modal(document.getElementById('editRecordModal'));
+            myModal.show();
+        }
+
+        function submitEditRecord() {
+            let id = $('#editRecId').val();
+            let plate = $('#editRecPlate').val().trim();
+            let type = $('#editRecType').val();
+            if(!plate) return Swal.fire('เตือน','กรุณากรอกทะเบียน','warning');
+            bootstrap.Modal.getInstance(document.getElementById('editRecordModal')).hide();
+            Swal.fire({title: 'กำลังบันทึก...', didOpen: () => Swal.showLoading()});
+            gasRequest('updateRecord', { id: id, plate: plate, type: type, actorName: CURRENT_USER_NAME }, () => {
+                Swal.fire('สำเร็จ','แก้ไขข้อมูลเรียบร้อย','success');
+                loadDashboard();
+            });
+        }
+
+        function loadArchive() {
+            let m = $('#archiveMonth').val(); if(!m) return Swal.fire('เตือน', 'กรุณาเลือกเดือน', 'warning');
+            $('#archiveBody').html('<tr><td colspan="6" class="text-center py-4"><div class="spinner-border spinner-border-sm text-primary"></div> กำลังดึงข้อมูล...</td></tr>');
+            gasRequest('getArchiveData', { monthValue: m }, function(data) {
+                let html = ''; let total = 0;
+                data.forEach(r => { let fee = parseFloat(r.fee) || 0; total += fee; html += `<tr><td class="fw-bold">${r.plate}</td><td>${r.room}</td><td>${r.type}</td><td>${r.entry}</td><td>${r.exit}</td><td class="text-end fw-bold">${fee.toLocaleString()}</td></tr>`; });
+                $('#arc-count-cars').text(data.length.toLocaleString() + " คัน"); $('#arc-total-income').text(total.toLocaleString() + " ฿");
+                updateDataTable('#archiveTable', '#archiveBody', html);
+            });
+        }
+
+        function loadMembers() { 
+            gasRequest('getMembers', {}, function(data) { 
+                let html = '', countCar = 0, countMoto = 0, today = new Date().setHours(0,0,0,0);
+                data.forEach(r => { 
+                    if (!r[0] || r[0].toString().trim() === "" || r[0] === "ทะเบียนรถ") return;
+                    if (r[1] === 'รถยนต์') countCar++; else countMoto++;
+                    let rowData = encodeURIComponent(JSON.stringify(r));
+                    
+                    let manageBtn = '';
+                    // แยกสิทธิ์แสดงปุ่มในหน้าสมาชิก
+                    if (['system_admin', 'admin'].includes(CURRENT_ROLE)) {
+                        manageBtn = `<button onclick="renewMemberCheck('${r[0]}','${r[5]}')" class="btn btn-sm btn-outline-success me-1 px-2 py-0 shadow-sm"><i class="bi bi-arrow-repeat"></i></button><button onclick="openMemberModal('edit','${rowData}')" class="btn btn-sm btn-outline-primary me-1 px-2 py-0 shadow-sm"><i class="bi bi-pencil"></i></button><button onclick="delMember('${r[0]}')" class="btn btn-sm btn-outline-danger px-2 py-0 shadow-sm"><i class="bi bi-trash"></i></button>`;
+                    } else if (CURRENT_ROLE === 'accounting') {
+                        // บัญชีเห็นแค่ ต่ออายุ และ แก้ไข (ลบไม่ได้)
+                        manageBtn = `<button onclick="renewMemberCheck('${r[0]}','${r[5]}')" class="btn btn-sm btn-outline-success me-1 px-2 py-0 shadow-sm"><i class="bi bi-arrow-repeat"></i></button><button onclick="openMemberModal('edit','${rowData}')" class="btn btn-sm btn-outline-primary px-2 py-0 shadow-sm"><i class="bi bi-pencil"></i></button>`;
+                    }
+
+                    html += `<tr class="${new Date(r[5]) < today ? 'table-danger' : ''}"><td class="fw-bold">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${formatDateJS(r[5])}</td><td>${r[6]||'-'}</td><td class="text-center no-print action-col">${manageBtn}</td></tr>`; 
+                }); 
+                updateDataTable('#memberTable', '#memberBody', html);
+            }); 
+        }
+
+        function loadUsers() { 
+            if (CURRENT_ROLE !== 'system_admin') return; 
+            gasRequest('getUsers', {}, function(data) { 
+                let html = ''; 
+                data.forEach(u => { 
+                    let isActive = (u[4] === 'Active');
+                    let rBadge = (u[3] === 'system_admin') ? 'bg-danger' : (u[3] === 'admin' ? 'bg-primary' : (u[3] === 'accounting' ? 'bg-success' : 'bg-secondary'));
+                    html += `<tr><td>${u[0]}</td><td>${u[2]}</td><td><span class="badge ${rBadge}">${u[3]}</span></td><td class="text-center"><span class="badge ${isActive?'bg-success':'bg-secondary'} badge-status shadow-sm" onclick="toggleStatus('${u[0]}','${isActive?'Inactive':'Active'}')">${u[4]}</span></td><td class="text-center"><button onclick="resetPass('${u[0]}')" class="btn btn-sm btn-outline-warning shadow-sm"><i class="bi bi-key-fill"></i></button></td></tr>`; 
+                }); 
+                $('#usersBody').html(html); 
+            }); 
+        }
+
+        function toggleStatus(u, s) { 
+            if(CURRENT_ROLE !== 'system_admin') return; 
+            Swal.fire({
+                title: 'ยืนยันการเปลี่ยนสถานะ?',
+                text: `ต้องการเปลี่ยนสถานะของ ${u} เป็น ${s} หรือไม่?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'ใช่',
+                cancelButtonText: 'ยกเลิก'
+            }).then(r => {
+                if(r.isConfirmed) {
+                    gasRequest('updateUserStatus', { targetUser: u, newStatus: s, actorName: CURRENT_USER_NAME }, () => loadUsers());
+                }
+            });
+        }
+
+        function loadQueue() { if (['staff_ac', 'accounting'].includes(CURRENT_ROLE)) return; gasRequest('getBookingList', {}, (d) => { $('#queueCount').text(d.length); let h = ''; d.forEach(r => { let deleteBtn = (['system_admin', 'admin'].includes(CURRENT_ROLE)) ? `<button onclick="rejectQueue('${r[2]}')" class="btn btn-sm btn-outline-danger ms-1 py-0 px-1 shadow-sm"><i class="bi bi-trash"></i></button>` : ''; h += `<tr><td class="text-center"><span class="badge bg-primary rounded-circle">${r[1]}</span></td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td class="text-center no-print action-col"><button onclick="approveQueue('${encodeURIComponent(JSON.stringify(r))}')" class="btn btn-sm btn-success px-3 py-0 shadow-sm">อนุมัติ</button>${deleteBtn}</td></tr>`; }); $('#queueBody').html(h || '<tr><td colspan="6" class="text-center py-4">ไม่มีรายการ</td></tr>'); }); }
+        function rejectQueue(p) { Swal.fire({ title: 'ลบคิว?', icon: 'error', showCancelButton: true }).then(r => { if(r.isConfirmed) gasRequest('deleteBooking', { plate: p, actorName: CURRENT_USER_NAME }, () => loadQueue()); }); }
+        function confirmExit(id, plate) { Swal.fire({ title: 'รถออก?', text: plate, icon: 'warning', showCancelButton: true }).then(r => { if(r.isConfirmed) gasRequest('forceExitCar', { id: id, actorName: CURRENT_USER_NAME }, () => loadDashboard()); }); }
+        function updateDataTable(tId, bId, html) { if ($.fn.DataTable.isDataTable(tId)) $(tId).DataTable().destroy(); $(bId).html(html); $(tId).DataTable({ "language": { "search": "ค้นหาด่วน:" }, "order": [] }); }
+        function resetFilter() { $('#filterDate').val(''); loadDashboard(); }
+        
+        function doManualBackup() { 
+            Swal.fire({
+                title: 'สำรองข้อมูลระบบ?',
+                text: "ระบบจะทำสำเนาไฟล์ปัจจุบันเก็บไว้ในโฟลเดอร์ Backup",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'ตกลง',
+                cancelButtonText: 'ยกเลิก'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({ title: 'กำลังสำรองข้อมูล...', didOpen: () => Swal.showLoading() });
+                    gasRequest('createSystemBackup', { actorName: CURRENT_USER_NAME }, (res) => {
+                        Swal.fire('สำเร็จ', res, 'success');
+                    });
+                }
+            });
+        }
+
+        function doManualArchive() { 
+            Swal.fire({
+                title: 'ย้ายข้อมูลเดือนเก่า?',
+                text: "รายการที่แจ้งออกแล้วและเป็นของเดือนก่อนหน้าจะถูกย้ายไปยังไฟล์ประวัติ",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'ยืนยัน',
+                cancelButtonText: 'ยกเลิก'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({ title: 'กำลังย้ายข้อมูล...', didOpen: () => Swal.showLoading() });
+                    gasRequest('archiveOldRecords', { actorName: CURRENT_USER_NAME }, (res) => {
+                        Swal.fire('สำเร็จ', res, 'success');
+                        loadDashboard();
+                    });
+                }
+            });
+        }
+
+        function formatDateJS(s) { if(!s) return "-"; let d = new Date(s); return isNaN(d) ? s : d.toLocaleDateString('th-TH'); }
+        function openMemberModal(m, d) { isEditMode=(m==='edit'); if(isEditMode){ let r=JSON.parse(decodeURIComponent(d)); $('#editOriginalPlate').val(r[0]); $('#mPlate').val(r[0]); $('#mType').val(r[1]); $('#mName').val(r[2]); $('#mRoom').val(r[3]); $('#mPhone').val(r[4]); $('#mExp').val(r[5]); } else { $('#memberForm')[0].reset(); } new bootstrap.Modal('#memberModal').show(); }
+        function submitMember() { let action = isEditMode ? 'updateMember' : 'saveMember'; let p = isEditMode ? { oldPlate: $('#editOriginalPlate').val(), newData: [$('#mPlate').val(), $('#mType').val(), $('#mName').val(), $('#mRoom').val(), $('#mPhone').val(), $('#mExp').val()] } : { memberData: [$('#mPlate').val(), $('#mType').val(), $('#mName').val(), $('#mRoom').val(), $('#mPhone').val(), $('#mExp').val()] }; gasRequest(action, p, () => { Swal.fire('สำเร็จ','','success'); bootstrap.Modal.getInstance('#memberModal').hide(); loadMembers(); }); }
+        
+        // 🛠 แก้ไขจุดนี้: คำนวณวันที่ Local เพื่อป้องกัน Timezone Shift
+        function renewMemberCheck(plate, exp) {
+            let d = new Date(exp);
+            if (isNaN(d.getTime())) {
+                Swal.fire('Error', 'ไม่สามารถอ่านวันที่เดิมได้', 'error');
+                return;
+            }
+            // คำนวณวันสุดท้ายของเดือนถัดไป (1 เดือน)
+            let newDate = new Date(d.getFullYear(), d.getMonth() + 2, 0);
+            
+            // ดึงค่า ปี-เดือน-วัน ออกมาตรงๆ (ไม่ผ่าน toISOString) เพื่อป้องกันวันลดลง
+            let yyyy = newDate.getFullYear();
+            let mm = String(newDate.getMonth() + 1).padStart(2, '0');
+            let dd = String(newDate.getDate()).padStart(2, '0');
+            let newExpStr = `${yyyy}-${mm}-${dd}`;
+            
+            Swal.fire({
+                title: 'ต่ออายุสมาชิก?',
+                text: `ทะเบียน: ${plate} ต่ออายุใหม่เป็น: ${newDate.toLocaleDateString('th-TH')}`,
+                icon: 'info',
+                showCancelButton: true,
+                confirmButtonText: 'ตกลง',
+                cancelButtonText: 'ยกเลิก'
+            }).then(r => {
+                if(r.isConfirmed) {
+                    Swal.fire({ title: 'กำลังบันทึก...', didOpen: () => Swal.showLoading() });
+                    gasRequest('renewMember', { plate: plate, date: newExpStr, actorName: CURRENT_USER_NAME }, () => {
+                        Swal.fire('สำเร็จ', 'ต่ออายุเรียบร้อยแล้ว', 'success');
+                        loadMembers();
+                    });
+                }
+            });
+        }
+
+        function approveQueue(d) { let r = JSON.parse(decodeURIComponent(d)); openMemberModal('add'); $('#mPlate').val(r[2]); $('#mName').val(r[3]); $('#mPhone').val(r[4]); $('#mRoom').val(r[5]); $('#fromQueuePlate').val(r[2]); }
+        function delMember(p) { Swal.fire({ title: 'ลบสมาชิก?', icon: 'warning', showCancelButton: true }).then(r => { if(r.isConfirmed) gasRequest('deleteMember', { plate: p, actorName: CURRENT_USER_NAME }, () => loadMembers()); }); }
+        function openUserModal() { $('#userForm')[0].reset(); new bootstrap.Modal('#userModal').show(); }
+        function submitUser() { let u = [$('#uUser').val(), $('#uPass').val(), $('#uName').val(), $('#uRole').val(), $('#uStatus').val()]; gasRequest('saveUser', { userData: u, actorName: CURRENT_USER_NAME }, () => { bootstrap.Modal.getInstance('#userModal').hide(); loadUsers(); }); }
+        
+        function resetPass(u) { 
+            Swal.fire({ 
+                title: 'รีเซ็ตรหัสผ่าน?', 
+                text: `ต้องการรีเซ็ตรหัสผ่านของ ${u} เป็น Abc@123 หรือเปล่า`, 
+                icon: 'warning', 
+                showCancelButton: true,
+                confirmButtonText: 'ใช่',
+                cancelButtonText: 'ยกเลิก'
+            }).then(r => { 
+                if(r.isConfirmed) {
+                    gasRequest('resetUserPassword', { targetUser: u, actorName: CURRENT_USER_NAME }, () => Swal.fire('สำเร็จ','รหัสผ่านถูกเปลี่ยนเป็น Abc@123 เรียบร้อยแล้ว','success')); 
+                }
+            }); 
+        }
+
+        function openChangePassModal() { $('#cpOld, #cpNew, #cpConfirm').val(''); new bootstrap.Modal('#changePassModal').show(); }
+        function submitChangePass() { 
+            if($('#cpNew').val() !== $('#cpConfirm').val()) return Swal.fire('Error','รหัสใหม่ไม่ตรงกัน','error');
+            gasRequest('changeUserPassword', { username: CURRENT_LOGIN_ID, oldPass: $('#cpOld').val(), newPass: $('#cpNew').val() }, (res) => {
+                if(res === 'Success') { Swal.fire('สำเร็จ','เปลี่ยนรหัสผ่านแล้ว','success'); bootstrap.Modal.getInstance('#changePassModal').hide(); }
+                else Swal.fire('ผิดพลาด','รหัสเดิมไม่ถูกต้อง','error');
+            });
+        }
+        function initArchiveTab() { }
+        function goToHome() { window.top.location.href = "https://charoenkrung-condo.github.io/index/"; }
+    </script>
+</body>
+</html>
